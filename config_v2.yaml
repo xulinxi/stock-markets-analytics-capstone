@@ -1,0 +1,169 @@
+# Strategy v2: regime-based core + satellite (an ADDITION to v1; v1 files are untouched).
+#
+# Protocol
+# --------
+# 1. This file was written BEFORE any v2 result was computed ("preregistered_at").
+#    It lists every candidate value; nothing outside these lists is tried.
+# 2. The grid is evaluated on the DEVELOPMENT period only (before test_start).
+#    The chosen configuration is written into "frozen" below with a timestamp
+#    ("frozen_at"), after which the TEST period is run exactly once
+#    (src/strategy_v2.py refuses a second test run unless forced).
+# 3. Caveat: the design was made with general knowledge of how the test years
+#    went (e.g. a bear year for crypto), and the v1 test results had been seen.
+#    The test run is therefore not fully clean evidence; only forward paper
+#    trading from the freeze date on is.
+preregistered_at: "2026-12-05T19:35:00Z"   # from file times: written before the first v2 computation (ML walk-forward started 19:36Z)
+status: test_run_done          # preregistered -> frozen -> test_run_done
+
+selection:
+  metric: sharpe               # development period, after all costs
+  robust: >-
+    For every grid cell, average its own development Sharpe with the Sharpe of
+    its neighbours (cells that differ in exactly one dimension: the other SMA
+    pair, the other high-vol threshold, the adjacent number of names, the other
+    version, the other signal). Choose the cell with the highest neighbourhood
+    mean (rounded to 2 decimals); ties go to the simpler cell, in this order of
+    preference: signal momentum before ml, version A before B, the first SMA
+    pair, the first high-vol threshold, the default number of names.
+  ml_model_rule: >-
+    The ML signal uses the model (lr or xgb) with the higher mean walk-forward
+    ROC AUC of the relative target over the development folds; decided before
+    the grid is run.
+
+pass_criteria:                 # test period, after costs, vs buy and hold of M
+  max_drawdown_ratio: 0.7      # |max DD| <= 0.7 x |max DD of M|
+  sharpe_at_least_M: true
+  cagr_shortfall_max: 0.02     # CAGR >= CAGR of M - 2 percentage points
+  satellite_monthly_turnover_max: 0.50   # average monthly one-way turnover of the satellite
+
+markets:
+  us_stocks:
+    proxy: SPY                 # adjusted close = total return
+    dev_start: "2005-01-01"
+    test_start: "2022-11-29"   # = v1 test window start (after the v1 embargo)
+    decision_frequency: weekly # last trading day of each week
+    regime_grid:
+      sma: [[50, 200, days], [10, 40, weeks]]
+      high_vol_q: [0.75, 0.85]
+    vol_window: 20
+    vol_pct_window: 756        # trailing 3 years of daily bars
+    confirm: 2
+    allocation:                # core / satellite / cash, percent
+      R1: [70, 30, 0]
+      R2: [70, 15, 15]
+      R3: [70, 10, 20]
+      R4: [35, 0, 65]
+    versions: [A, B]           # A: core fixed at the R1 level, satellite gated; B: table
+    core: {check_every_bars: 63, drift_band: 0.05}
+    satellite:
+      signals: [momentum, ml]
+      default_n: 8
+      n_names: [5, 8, 10]
+      exit_rank: 25
+      rebalance_every_bars: 21
+      vol_window: 63           # inverse-volatility sizing, daily returns
+      max_weight: 0.20         # of the satellite
+      min_edge_multiple: 2.0   # expected excess return > 2 x round-trip cost
+      resize_band: 0.05
+      momentum: {lookback: 126, skip: 21}      # 6-month return ending 1 month ago
+      ml:
+        models: [lr, xgb]      # hyperparameters as chosen for v1 (meta.json)
+        target: is_outperform_future   # vs the cross-sectional median, 21 trading days
+        horizon: 21
+        embargo: 21
+        retrain: yearly
+        first_oos: "2005-01-01"
+        train_row_step: 5      # every 5th trading day of each symbol is a training row
+    dividend_sleeve:
+      eligibility: >-
+        paid dividends in the trailing 12 months, and the trailing-12-month
+        dividend was never below 0.95 x its value one year earlier at each of
+        the last 3 yearly checkpoints; top third by trailing dividend yield
+        (dividends / split-adjusted, not dividend-adjusted, close); equal
+        weight; quarterly rebalance (63 trading days).
+      qualifies_if: >-
+        on the development period its max drawdown inside R3 / R4 periods
+        (chosen regime definition) is <= 0.8 x that of SPY.
+      variant_if_qualified: >-
+        in R3 / R4, 30% of the core weight is moved to the dividend sleeve;
+        reported as an extra variant next to the frozen configuration.
+  crypto:
+    proxy: BTCUSDT             # daily bars at UTC 00:00
+    bar_market_key: crypto_daily
+    dev_start: "2022-03-01"    # first full regime (2-year volatility window from 2020)
+    test_start: "2025-11-21"   # = v1 test window start (after the v1 embargo)
+    decision_frequency: daily
+    regime_grid:
+      sma: [[20, 100, days], [10, 40, days]]
+      high_vol_q: [0.75, 0.85]
+    vol_window: 20
+    vol_pct_window: 730        # trailing 2 years of daily bars
+    confirm: 2
+    allocation:
+      R1: [60, 40, 0]
+      R2: [50, 20, 30]
+      R3: [40, 10, 50]
+      R4: [0, 0, 100]
+    versions: [A, B]
+    core: {check_every_bars: 91, drift_band: 0.05}
+    satellite:
+      signals: [momentum, ml]
+      default_n: 3
+      n_names: [3, 5]
+      exit_rank: 10
+      rebalance_every_bars: 7  # 168 hours
+      vol_window: 30
+      max_weight: 0.40
+      min_edge_multiple: 2.0
+      resize_band: 0.05
+      momentum: {lookback: 30, skip: 0}
+      ml:
+        models: [lr, xgb]
+        target: is_outperform_future   # 168 hours = 7 daily bars
+        horizon: 7
+        embargo: 7
+        retrain: quarterly
+        first_oos: "2021-01-01"
+        train_row_step: 1      # one row per coin per day (the 23:00 UTC hourly feature row)
+
+frozen:
+  crypto:
+    frozen_at: '2026-12-05T19:45:14Z'
+    signal: ml
+    ml_model: xgb
+    test_end: '2026-12-04'
+    turnover_definition: 'one-way: traded value / 2 / mean equity, per year (satellite:
+      per month)'
+    stress_tests: 2x fee and slippage everywhere (entry threshold kept at base cost);
+      one extra bar of execution delay (satellite signals and regime switches)
+    sha256_16: {v2_grid_dev.csv: 91bbb7eeacbc7f2f, v2_ml_scores.parquet: 07d804aaebd59de7}
+    version: A
+    sma: [20, 100, days]
+    sma_i: 0
+    high_vol_q: 0.75
+    n: 5
+    grid_cells_tried: 32
+    dev_sharpe: 0.6390488516503784
+    dev_neighbourhood_sharpe: 0.579200069614637
+    dev_rank_by_own_sharpe: 2
+    test_run_at: '2026-12-05T19:46:06Z'
+  us_stocks:
+    frozen_at: '2026-12-05T19:45:16Z'
+    signal: momentum
+    ml_model: xgb
+    test_end: '2026-12-04'
+    turnover_definition: 'one-way: traded value / 2 / mean equity, per year (satellite:
+      per month)'
+    stress_tests: 2x fee and slippage everywhere (entry threshold kept at base cost);
+      one extra bar of execution delay (satellite signals and regime switches)
+    sha256_16: {v2_grid_dev.csv: 4bc72a2b632982fe, v2_ml_scores.parquet: 5b43f25574920775}
+    version: B
+    sma: [50, 200, days]
+    sma_i: 0
+    high_vol_q: 0.75
+    n: 5
+    grid_cells_tried: 48
+    dev_sharpe: 0.7723044317866098
+    dev_neighbourhood_sharpe: 0.7420605254558561
+    dev_rank_by_own_sharpe: 4
+    test_run_at: '2026-12-05T19:46:15Z'

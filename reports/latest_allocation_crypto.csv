@@ -1,0 +1,8 @@
+ts,market,regime,regime_name,version,component,symbol,weight_in_portfolio,weight_in_satellite,rank,score,target_core,target_satellite,target_cash,latest_raw_regime,exit_rank
+2026-12-04,crypto,R4,bear,A,core,BTCUSDT,0.6,,,,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,satellite,BTCUSDT,0.0,0.21530050710166027,1.0,0.5574551820755005,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,satellite,1INCHUSDT,0.0,0.22022986464569067,2.0,0.55128413438797,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,satellite,BNBUSDT,0.0,0.19367664543151922,3.0,0.5500115752220154,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,satellite,XRPUSDT,0.0,0.19257217951918984,4.0,0.5496281385421753,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,satellite,ETCUSDT,0.0,0.1782208033019401,5.0,0.5408153533935547,0.6,0.0,0.4,R4,10
+2026-12-04,crypto,R4,bear,A,cash,CASH,0.4,,,,0.6,0.0,0.4,R4,10

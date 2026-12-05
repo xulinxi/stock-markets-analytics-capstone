@@ -1,0 +1,17 @@
+data/
+snapshot/
+logs/
+.venv/
+__pycache__/
+.pytest_cache/
+*.duckdb
+*.parquet
+*.joblib
+*.zip
+.env
+cron.log
+.DS_Store
+.ipynb_checkpoints/
+# local agent / editor tooling (e.g. Streamlit agent skills symlinks)
+.agents/
+.claude/

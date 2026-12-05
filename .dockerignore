@@ -1,0 +1,15 @@
+.venv/
+data/
+snapshot/
+logs/
+notebooks/
+reports/
+.git/
+.github/
+.env
+**/__pycache__/
+.pytest_cache/
+*.duckdb
+*.parquet
+.agents/
+.claude/

@@ -1,0 +1,8 @@
+ts,market,regime,regime_name,version,component,symbol,weight_in_portfolio,weight_in_satellite,rank,score,target_core,target_satellite,target_cash,latest_raw_regime,exit_rank
+2026-12-04,us_stocks,R4,bear,B,core,SPY,0.35,,,,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,satellite,MRNA,0.0,0.15909172352842735,1.0,4.295757328026273,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,satellite,SNOW,0.0,0.2,2.0,1.0795763180196203,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,satellite,CRWD,0.0,0.2,3.0,1.0595209795877065,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,satellite,PANW,0.0,0.2,4.0,0.8948171952470465,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,satellite,HPE,0.0,0.15786943268451786,5.0,0.6583343031624596,0.35,0.0,0.65,R4,25
+2026-12-04,us_stocks,R4,bear,B,cash,CASH,0.65,,,,0.35,0.0,0.65,R4,25
